@@ -3,6 +3,7 @@ package edu.chronicle;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,5 +51,30 @@ class JournalTest {
     @Test void ioErrorIsReportedToCaller() throws Exception {
         Journal journal = new Journal(directory.resolve("absent-parent").resolve("journal.txt"), clock);
         assertThrows(java.io.IOException.class, () -> journal.add("text"));
+    }
+
+    @Test
+    void listLimitReturnsLastEntriesInOriginalOrder() throws IOException {
+        Path file = directory.resolve("journal.txt");
+        Files.write(file, List.of("first", "second", "third", "fourth"),
+                StandardCharsets.UTF_8);
+
+        assertEquals(List.of("third", "fourth"),
+                new Journal(file, clock).list(2));
+    }
+
+    @Test
+    void listLimitGreaterThanEntryCountReturnsAllEntries() throws IOException {
+        Path file = directory.resolve("journal.txt");
+        Files.write(file, List.of("first", "second"), StandardCharsets.UTF_8);
+
+        assertEquals(List.of("first", "second"),
+                new Journal(file, clock).list(10));
+    }
+
+    @Test
+    void listLimitReturnsEmptyListForMissingFile() throws IOException {
+        Path file = directory.resolve("journal.txt");
+        assertEquals(List.of(), new Journal(file, clock).list(5));
     }
 }
